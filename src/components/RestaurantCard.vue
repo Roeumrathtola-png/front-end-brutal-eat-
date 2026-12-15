@@ -1,35 +1,25 @@
 <script setup>
-import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
-
-const props = defineProps({
+defineProps({
   restaurant: { type: Object, required: true },
-});
-
-// Open restaurants are links to their page; closed ones are shown dimmed and cannot be opened
-const tag = computed(() => (props.restaurant.isOpen ? RouterLink : 'div'));
-const linkAttrs = computed(() =>
-  props.restaurant.isOpen
-    ? { to: `/restaurants/${props.restaurant._id}` }
-    : { 'aria-disabled': 'true' },
-);
+})
 </script>
 
 <template>
-  <component
-    :is="tag"
-    v-bind="linkAttrs"
-    class="block h-full rounded p-4"
-    :class="
-      restaurant.isOpen
-        ? 'border-2 border-black hover:bg-amber-100'
-        : 'border-2 border-dashed border-gray-300 text-gray-400'
-    "
+  <RouterLink
+    :to="`/restaurants/${restaurant._id}`"
+    class="flex h-full flex-col gap-2 rounded border-2 border-black p-4 hover:opacity-80"
   >
-    <h3 class="font-bold">{{ restaurant.name }}</h3>
-    <p class="text-sm">
-      {{ restaurant.category }} · ★ {{ restaurant.rating }} ·
-      {{ restaurant.isOpen ? 'Open' : 'Closed' }}
+    <div class="flex items-start justify-between gap-2">
+      <h2 class="text-lg font-bold">{{ restaurant.name }}</h2>
+      <span
+        class="shrink-0 rounded border border-black px-2 py-0.5 text-xs font-bold"
+      >
+        {{ restaurant.isOpen ? 'Open' : 'Closed' }}
+      </span>
+    </div>
+    <p class="text-sm text-gray-600">
+      {{ restaurant.category }} · ★ {{ (restaurant.rating ?? 0).toFixed(1) }}
     </p>
-  </component>
+    <p class="text-sm">{{ restaurant.address }}</p>
+  </RouterLink>
 </template>

@@ -3,7 +3,7 @@
 <template>
   <section class="space-y-8 py-8 text-center">
     <div class="space-y-3">
-      <h1 class="text-4xl font-bold ">Hungry? Get it delivered.</h1>
+      <h1 class="text-4xl font-bold">Hungry? Get it delivered.</h1>
       <p class="mx-auto max-w-xl text-gray-700">
         Browse restaurants near you, build your order and track it all the way
         to your door.
@@ -45,3 +45,4 @@
     </div>
   </section>
 </template>
+

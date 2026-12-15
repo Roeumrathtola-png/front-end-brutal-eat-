@@ -1,26 +1,45 @@
 import { request } from './api.js'
 
-// TODO: endpoints 2-5 (get one, create, update, delete).
+// Restaurant API calls. Each function returns the parsed JSON body and throws
+// an Error carrying the server's message on failure (see api.js).
+// State management lives in stores/restaurants.js, not here.
 
-// GET /api/restaurants (endpoint 1)
-// Query: page, limit (1-100), sortBy, sortOrder, search. Returns { restaurants, hasNextPage, ... }.
-export const getRestaurants = (query = {}) => {
-  const params = new URLSearchParams(query)
-  return request(`/restaurants?${params}`)
+// Builds a query string, dropping empty values so the server never receives
+// "undefined" or a blank parameter.
+function toQueryString(params) {
+  const entries = Object.entries(params).filter(
+    ([, value]) => value !== undefined && value !== null && value !== '',
+  )
+  return new URLSearchParams(entries).toString()
 }
 
-// Loads every restaurant by asking for pages of 100 until the API says there are no more.
-export const getAllRestaurants = async () => {
-  const restaurants = []
-  let page = 1
-  let hasNextPage = true
+/**
+ * GET /api/restaurants :
+ * this function is designed for one page at a time—ideal for UI tables, search bars, or paginated lists where the user controls the current page, sort order, or search query. EX page? : requird param page
+ * @param {{ page?: number, limit?: number, sortBy?: string, sortOrder?: 'asc' | 'desc', search?: string }} [filters]
+ * @returns {Promise<{ success: boolean, restaurants: object[], totalCount: number, page: number, totalPages: number }>}
+ */
+export function getAllRestaurants(filters = {}) {
+  const query = toQueryString(filters)
+  return request(`/restaurants${query ? `?${query}` : ''}`)
+}
 
-  while (hasNextPage) {
-    const data = await getRestaurants({ page, limit: 100 })
-    restaurants.push(...data.restaurants)
-    hasNextPage = data.hasNextPage
-    page += 1
-  }
+/** GET /api/restaurants/:id */
+export function getRestaurant(id) {
+  return request(`/restaurants/${encodeURIComponent(id)}`)
+}
 
-  return restaurants
+/** POST /api/restaurants */
+export function createRestaurant(data) {
+  return request('/restaurants', { method: 'POST', body: data })
+}
+
+/** PUT /api/restaurants/:id */
+export function updateRestaurant(id, data) {
+  return request(`/restaurants/${encodeURIComponent(id)}`, { method: 'PUT', body: data })
+}
+
+/** DELETE /api/restaurants/:id */
+export function deleteRestaurant(id) {
+  return request(`/restaurants/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

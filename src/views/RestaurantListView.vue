@@ -1,150 +1,130 @@
-<script setup>
-import { computed, onMounted, ref, watch } from 'vue';
-import RestaurantCard from '@/components/RestaurantCard.vue';
-import { getAllRestaurants } from '@/services/restaurantService';
-
-const PAGE_SIZE = 6;
-
-const SORT_OPTIONS = {
-  name: { label: 'Name A–Z', compare: (a, b) => a.name.localeCompare(b.name) },
-  rating: {
-    label: 'Rating: high to low',
-    compare: (a, b) => b.rating - a.rating,
-  },
-};
-
-// ---- Data from the API ----
-const restaurants = ref([]);
-const isLoading = ref(false);
-const loadError = ref('');
-
-// ---- Controls ----
-const search = ref('');
-const category = ref('all');
-const sortKey = ref('name');
-const page = ref(1);
-
-// ---- Derived data ----
-const categories = computed(() =>
-  [...new Set(restaurants.value.map((r) => r.category))].sort(),
-);
-
-const filteredRestaurants = computed(() => {
-  const term = search.value.trim().toLowerCase();
-
-  return restaurants.value
-    .filter((r) => r.name.toLowerCase().includes(term))
-    .filter((r) => category.value === 'all' || r.category === category.value)
-    .sort(SORT_OPTIONS[sortKey.value].compare);
-});
-
-const totalPages = computed(() =>
-  Math.max(1, Math.ceil(filteredRestaurants.value.length / PAGE_SIZE)),
-);
-
-const pageRestaurants = computed(() => {
-  const start = (page.value - 1) * PAGE_SIZE;
-  return filteredRestaurants.value.slice(start, start + PAGE_SIZE);
-});
-
-// ---- Actions ----
-// A new search or filter starts again from page 1
-watch([search, category, sortKey], () => {
-  page.value = 1;
-});
-
-const previousPage = () => {
-  if (page.value > 1) page.value -= 1;
-};
-
-const nextPage = () => {
-  if (page.value < totalPages.value) page.value += 1;
-};
-
-async function loadRestaurants() {
-  isLoading.value = true;
-  loadError.value = '';
-  try {
-    restaurants.value = await getAllRestaurants();
-  } catch (error) {
-    loadError.value = error.message;
-  } finally {
-    isLoading.value = false;
-  }
-}
-
-onMounted(loadRestaurants);
-</script>
-
 <template>
-  <section class="space-y-4">
-    <div class="flex flex-wrap gap-3">
+  <section class="space-y-6">
+    <div class="space-y-1">
+      <h1 class="text-2xl font-bold">Restaurants</h1>
+      <p class="text-sm text-gray-600">Search by name, or change the sort order.</p>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
+      <label class="sr-only" for="restaurant-search">Search restaurants</label>
       <input
+        id="restaurant-search"
         v-model="search"
         type="search"
-        placeholder="Search by name..."
-        aria-label="Search by name"
-        class="min-w-0 flex-1 rounded border border-gray-400 px-3 py-2"
+        placeholder="Search by name"
+        class="rounded border-2 border-black px-3 py-2"
       />
 
+      <label class="sr-only" for="restaurant-sort">Sort restaurants</label>
       <select
-        v-model="category"
-        aria-label="Category"
-        class="rounded border border-gray-400 px-3 py-2"
+        id="restaurant-sort"
+        v-model="sortIndex"
+        class="rounded border-2 border-black px-3 py-2"
       >
-        <option value="all">All categories</option>
-        <option v-for="name in categories" :key="name" :value="name">
-          {{ name }}
-        </option>
-      </select>
-
-      <select
-        v-model="sortKey"
-        aria-label="Sort"
-        class="rounded border border-gray-400 px-3 py-2"
-      >
-        <option v-for="(option, key) in SORT_OPTIONS" :key="key" :value="key">
+        <option v-for="(option, index) in SORT_OPTIONS" :key="option.label" :value="index">
           {{ option.label }}
         </option>
       </select>
     </div>
 
-    <p v-if="isLoading">Loading restaurants...</p>
-    <p v-else-if="loadError" role="alert" class="text-red-600">
-      Could not load restaurants: {{ loadError }}
-    </p>
-    <p v-else-if="pageRestaurants.length === 0">
+    <p v-if="loading" class="text-sm text-gray-600" role="status">Loading restaurants…</p>
+
+    <div v-else-if="error" class="space-y-2 rounded border-2 border-red-700 p-4" role="alert">
+      <p class="text-red-700">Could not load restaurants: {{ error }}</p>
+      <button type="button" class="rounded border border-black px-3 py-1 font-bold" @click="reload">
+        Try again
+      </button>
+    </div>
+
+    <p v-else-if="items.length === 0" class="text-sm text-gray-600">
       No restaurants match your search.
     </p>
 
-    <ul v-else class="grid gap-3 sm:grid-cols-2">
-      <li v-for="restaurant in pageRestaurants" :key="restaurant._id">
+    <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <li v-for="restaurant in items" :key="restaurant._id">
         <RestaurantCard :restaurant="restaurant" />
       </li>
     </ul>
 
-    <nav
-      v-if="!isLoading && !loadError"
-      aria-label="Pagination"
-      class="flex items-center justify-center gap-4"
-    >
+    <nav class="flex items-center justify-between gap-4" aria-label="Pagination">
       <button
         type="button"
-        :disabled="page === 1"
-        class="rounded border border-gray-400 px-3 py-1 disabled:cursor-not-allowed disabled:opacity-40"
-        @click="previousPage"
+        class="rounded border-2 border-black px-3 py-1 font-bold disabled:opacity-40"
+        :disabled="loading || page <= 1"
+        @click="goToPage(page - 1)"
       >
-        ← Previous
+        Previous
       </button>
-      <span>Page {{ page }} of {{ totalPages }}</span>
+      <span class="text-sm">Page {{ page }} of {{ totalPages }}</span>
       <button
         type="button"
-        :disabled="page === totalPages"
-        class="rounded border border-black px-3 py-1 disabled:cursor-not-allowed disabled:opacity-40"
-        @click="nextPage"
+        class="rounded border-2 border-black px-3 py-1 font-bold disabled:opacity-40"
+        :disabled="loading || page >= totalPages"
+        @click="goToPage(page + 1)"
       >
-        Next →
+        Next
       </button>
     </nav>
   </section>
 </template>
+
+<script setup>
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useRestaurantsStore } from '@/stores/restaurants.js'
+import RestaurantCard from '@/components/RestaurantCard.vue'
+
+const PAGE_SIZE = 6
+const SEARCH_DEBOUNCE_MS = 300//time user search///it improve api request 
+
+// Each dropdown label maps to the sortBy/sortOrder values the API expects.
+const SORT_OPTIONS = [
+  { label: 'Name (A–Z)', sortBy: 'name', sortOrder: 'asc' },
+  { label: 'Name (Z–A)', sortBy: 'name', sortOrder: 'desc' },
+  { label: 'Rating (high to low)', sortBy: 'rating', sortOrder: 'desc' },
+  { label: 'Rating (low to high)', sortBy: 'rating', sortOrder: 'asc' },
+]
+
+const restaurants = useRestaurantsStore()
+const { items, loading, error, page, totalPages } = storeToRefs(restaurants)
+
+const search = ref('')
+const sortIndex = ref(0)
+
+// Builds the query for one page from the current search and sort choices.
+function buildFilters(pageNumber) {
+  const { sortBy, sortOrder } = SORT_OPTIONS[sortIndex.value]
+  return {
+    page: pageNumber,
+    limit: PAGE_SIZE,
+    search: search.value.trim(),
+    sortBy,
+    sortOrder,
+  }
+}
+
+function load(pageNumber) {
+  restaurants.fetchAll(buildFilters(pageNumber))
+}
+
+function reload() {
+  load(page.value)
+}
+
+function goToPage(pageNumber) {
+  load(pageNumber)
+}
+
+// Wait for the user to pause typing before querying, to avoid one request per keystroke.
+let searchTimer = null
+watch(search, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => load(1), SEARCH_DEBOUNCE_MS)
+})
+
+// A new sort order starts again from the first page.
+watch(sortIndex, () => load(1))
+
+onMounted(() => load(1))
+onBeforeUnmount(() => clearTimeout(searchTimer))
+</script>
