@@ -1,4 +1,4 @@
-import { fetchAllPages } from './pagination.js'
+import { fetchAllPages } from './pagination.js';
 
 /**
  * Returns the menu items that belong to one restaurant.
@@ -11,6 +11,6 @@ import { fetchAllPages } from './pagination.js'
  * @returns {Promise<object[]>}
  */
 export async function getMenuItemsForRestaurant(restaurantId) {
-  const items = await fetchAllPages('/menu-items', 'menuItems')
-  return items.filter((item) => item.restaurant === restaurantId)
+  const items = await fetchAllPages('/menu-items', 'menuItems');
+  return items.filter((item) => item.restaurant === restaurantId);
 }

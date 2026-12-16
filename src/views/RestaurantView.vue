@@ -62,7 +62,7 @@
                 :disabled="!canOrder(item)"
                 @click="addToCart(item)"
               >
-                {{ item.available ? 'Add to cart' : 'unavailable' }}
+                {{ item.isAvailable ? 'Add to cart' : 'unavailable' }}
               </button>
             </div>
           </li>
@@ -111,7 +111,8 @@ const loading = ref(false);
 const error = ref('');
 const lastAdded = ref('');
 
-const currency = new Intl.NumberFormat('en-US', { //it look more pro , format currency
+const currency = new Intl.NumberFormat('en-US', {
+  //it look more pro , format currency
   style: 'currency',
   currency: 'USD',
 });
@@ -122,7 +123,7 @@ const averageRating = computed(() =>
 );
 
 // Items can be ordered only when the item is available and the restaurant is open.
-const canOrder = (item) => item.available && restaurant.value?.isOpen;
+const canOrder = (item) => item.isAvailable && restaurant.value?.isOpen;
 
 function addToCart(item) {
   cart.addItem(item);

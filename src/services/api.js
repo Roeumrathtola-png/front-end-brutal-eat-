@@ -1,6 +1,7 @@
 // The one function every service uses to call the backend.
 // Pass a path that starts after /api, for example request('/restaurants?page=1').
-// The API sends errors as { success: false, message }, so the message is read from "message".
+// Most errors are sent as { success: false, message }; the order-driver endpoint uses { success: false, error }.
+// Both are read, so the Error carries the server's text either way.
 export async function request(path, options = {}) {
   const baseUrl = import.meta.env.VITE_API_URL
   if (!baseUrl) {
@@ -19,7 +20,7 @@ export async function request(path, options = {}) {
 
   const data = await response.json().catch(() => null)
   if (response.status >= 400) {
-    throw new Error(data?.message || `Request failed with status ${response.status}`)
+    throw new Error(data?.message || data?.error || `Request failed with status ${response.status}`)
   }
   return data
 }

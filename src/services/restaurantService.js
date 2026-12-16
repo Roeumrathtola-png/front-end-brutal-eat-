@@ -1,17 +1,9 @@
 import { request } from './api.js'
+import { toQueryString } from './queryString.js'
 
 // Restaurant API calls. Each function returns the parsed JSON body and throws
 // an Error carrying the server's message on failure (see api.js).
 // State management lives in stores/restaurants.js, not here.
-
-// Builds a query string, dropping empty values so the server never receives
-// "undefined" or a blank parameter.
-function toQueryString(params) {
-  const entries = Object.entries(params).filter(
-    ([, value]) => value !== undefined && value !== null && value !== '',
-  )
-  return new URLSearchParams(entries).toString()
-}
 
 /**
  * GET /api/restaurants :
